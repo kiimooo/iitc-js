@@ -6,12 +6,15 @@
 
 /* global plugin_info, PLAYER -- eslint */
 
+// Compatibility check - run before anything else
+'@include_raw:../compatibility_check.js@'
+
 /**
  * @namespace IITC
  */
 
-// create IITC scope
-const IITC = {};
+// create IITC scope with compatibility support
+const IITC = window.IITC || {};
 window.IITC = IITC;
 
 window.script_info = plugin_info;

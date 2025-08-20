@@ -199,6 +199,13 @@ function prepPluginsToLoad() {
     return prio;
   }
 
+  // Enhanced compatibility check
+  function isCompatibleEnvironment() {
+    // Check if we're in the right context and not conflicting with other managers
+    return window.location.hostname.includes('intel.ingress.com') && 
+           (typeof window.iitcCompatibilityMode === 'undefined' || window.iitcCompatibilityMode);
+  }
+
   if (!window.script_info.script) {
     log.warn('GM_info is not provided (improper userscript manager?)'); // IITC-Mobile for iOS
   }
@@ -225,11 +232,24 @@ function prepPluginsToLoad() {
     pluginsInfo.push(info);
   }
 
-  if (window.bootPlugins) {
+  // Enhanced plugin management for compatibility
+  var iitcBootPlugins = window.IITC && window.IITC.bootPlugins ? window.IITC.bootPlugins : [];
+  var globalBootPlugins = window.bootPlugins || [];
+  
+  // Merge IITC-specific and global plugins, prioritizing IITC ones
+  var allPlugins = iitcBootPlugins.concat(globalBootPlugins.filter(function(plugin) {
+    return !iitcBootPlugins.some(function(iitcPlugin) {
+      return iitcPlugin.info && plugin.info && 
+             iitcPlugin.info.pluginId === plugin.info.pluginId;
+    });
+  }));
+
+  if (allPlugins.length > 0) {
     // sort plugins by priority
-    window.bootPlugins.sort(function (a, b) {
+    allPlugins.sort(function (a, b) {
       return getPriority(a) - getPriority(b);
     });
+    window.bootPlugins = allPlugins;
   } else {
     window.bootPlugins = [];
   }

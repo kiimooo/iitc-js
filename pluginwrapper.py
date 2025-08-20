@@ -33,11 +33,28 @@ if(window.iitcLoaded && typeof setup === 'function') setup();"""
 
 end = """
 } // wrapper end
-// inject code into site context
-var script = document.createElement('script');
-var info = {};
-if (typeof GM_info !== 'undefined' && GM_info && GM_info.script) info.script = { version: GM_info.script.version, name: GM_info.script.name, description: GM_info.script.description };
-script.appendChild(document.createTextNode('('+ wrapper +')('+JSON.stringify(info)+');'));
-(document.body || document.head || document.documentElement).appendChild(script);
+// inject code into site context - modified for compatibility
+(function() {
+    // Check if we're already in the page context to avoid double injection
+    if (typeof window.iitcInjected === 'undefined') {
+        var script = document.createElement('script');
+        var info = {};
+        if (typeof GM_info !== 'undefined' && GM_info && GM_info.script) info.script = { version: GM_info.script.version, name: GM_info.script.name, description: GM_info.script.description };
+        
+        // Mark as injected to prevent conflicts
+        script.appendChild(document.createTextNode('window.iitcInjected = true; ('+ wrapper +')('+JSON.stringify(info)+');'));
+        
+        // Use a more gentle injection method
+        var target = document.head || document.body || document.documentElement;
+        if (target) {
+            target.appendChild(script);
+        }
+    } else {
+        // Already in page context, run directly
+        var info = {};
+        if (typeof GM_info !== 'undefined' && GM_info && GM_info.script) info.script = { version: GM_info.script.version, name: GM_info.script.name, description: GM_info.script.description };
+        wrapper(info);
+    }
+})();
 
 """

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IITC 兼容性测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .warning { background-color: #fff3cd; border-color: #ffeaa7; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        button { padding: 8px 16px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>IITC 兼容性测试页面</h1>
+    
+    <div class="test-section">
+        <h2>环境检测</h2>
+        <div id="environment-info"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>兼容性状态</h2>
+        <div id="compatibility-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>命名空间测试</h2>
+        <div id="namespace-test"></div>
+        <button onclick="testNamespaces()">测试命名空间隔离</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>控制台日志</h2>
+        <pre id="console-log"></pre>
+        <button onclick="clearLog()">清除日志</button>
+    </div>
+
+    <script>
+        // 模拟不同的用户脚本管理器环境
+        var testEnvironments = {
+            tampermonkey: function() {
+                window.GM_info = { scriptHandler: 'Tampermonkey' };
+                window.GM = {};
+                window.unsafeWindow = window;
+            },
+            violentmonkey: function() {
+                window.VM = {};
+                window.GM = {};
+                window.unsafeWindow = window;
+            },
+            greasemonkey: function() {
+                window.GM_info = { scriptHandler: 'Greasemonkey' };
+                window.unsafeWindow = window;
+            },
+            clean: function() {
+                delete window.GM_info;
+                delete window.GM;
+                delete window.VM;
+                delete window.unsafeWindow;
+                delete window.iitcCompatibilityMode;
+                delete window.IITC;
+            }
+        };
+
+        var logMessages = [];
+        
+        // 重写console.log来捕获消息
+        var originalLog = console.log;
+        console.log = function() {
+            var message = Array.prototype.slice.call(arguments).join(' ');
+            logMessages.push(new Date().toLocaleTimeString() + ': ' + message);
+            updateConsoleLog();
+            originalLog.apply(console, arguments);
+        };
+
+        function updateConsoleLog() {
+            document.getElementById('console-log').textContent = logMessages.slice(-10).join('\n');
+        }
+
+        function clearLog() {
+            logMessages = [];
+            updateConsoleLog();
+        }
+
+        function detectEnvironment() {
+            var info = [];
+            
+            if (typeof GM_info !== 'undefined') {
+                info.push('GM_info: ' + (GM_info.scriptHandler || 'present'));
+            }
+            if (typeof GM !== 'undefined') {
+                info.push('GM API: present');
+            }
+            if (typeof VM !== 'undefined') {
+                info.push('Violentmonkey: present');
+            }
+            if (typeof unsafeWindow !== 'undefined') {
+                info.push('unsafeWindow: present');
+            }
+            
+            if (info.length === 0) {
+                info.push('无用户脚本管理器环境');
+            }
+            
+            document.getElementById('environment-info').innerHTML = 
+                '<ul><li>' + info.join('</li><li>') + '</li></ul>';
+        }
+
+        function checkCompatibility() {
+            var status = [];
+            var className = 'success';
+            
+            if (typeof window.iitcCompatibilityMode !== 'undefined') {
+                status.push('兼容模式: ' + (window.iitcCompatibilityMode ? '启用' : '禁用'));
+            } else {
+                status.push('兼容模式: 未检测到');
+                className = 'warning';
+            }
+            
+            if (typeof window.IITC !== 'undefined') {
+                status.push('IITC命名空间: 存在');
+                if (window.IITC.detectedManagers) {
+                    status.push('检测到的管理器: ' + window.IITC.detectedManagers.join(', '));
+                }
+            } else {
+                status.push('IITC命名空间: 不存在');
+            }
+            
+            var statusDiv = document.getElementById('compatibility-status');
+            statusDiv.innerHTML = '<ul><li>' + status.join('</li><li>') + '</li></ul>';
+            statusDiv.className = 'test-section ' + className;
+        }
+
+        function testNamespaces() {
+            var results = [];
+            
+            // 测试全局污染
+            var globalsBefore = Object.keys(window).length;
+            
+            // 模拟IITC插件加载
+            if (typeof window.IITC === 'undefined') {
+                window.IITC = {};
+            }
+            if (typeof window.IITC.plugin !== 'function') {
+                window.IITC.plugin = function() {};
+            }
+            
+            var globalsAfter = Object.keys(window).length;
+            var globalIncrease = globalsAfter - globalsBefore;
+            
+            results.push('全局变量增加: ' + globalIncrease + ' 个');
+            
+            if (globalIncrease <= 2) { // IITC 和可能的 iitcCompatibilityMode
+                results.push('✅ 全局污染控制良好');
+            } else {
+                results.push('⚠️ 全局污染较多');
+            }
+            
+            // 测试命名空间隔离
+            if (window.IITC && typeof window.IITC.plugin === 'function') {
+                results.push('✅ IITC命名空间正常工作');
+            } else {
+                results.push('❌ IITC命名空间有问题');
+            }
+            
+            document.getElementById('namespace-test').innerHTML = 
+                '<ul><li>' + results.join('</li><li>') + '</li></ul>';
+        }
+
+        function simulateEnvironment(env) {
+            testEnvironments.clean();
+            if (env !== 'clean') {
+                testEnvironments[env]();
+            }
+            
+            // 重新运行兼容性检查代码
+            eval(document.getElementById('compatibility-check-code').textContent);
+            
+            detectEnvironment();
+            checkCompatibility();
+        }
+
+        // 初始化
+        detectEnvironment();
+        checkCompatibility();
+        
+        // 添加环境切换按钮
+        document.body.innerHTML += `
+            <div class="test-section">
+                <h2>环境模拟</h2>
+                <p>点击按钮模拟不同的用户脚本管理器环境：</p>
+                <button onclick="simulateEnvironment('tampermonkey')">Tampermonkey</button>
+                <button onclick="simulateEnvironment('violentmonkey')">Violentmonkey</button>
+                <button onclick="simulateEnvironment('greasemonkey')">Greasemonkey</button>
+                <button onclick="simulateEnvironment('clean')">清除环境</button>
+            </div>
+        `;
+    </script>
+
+    <!-- 嵌入兼容性检查代码 -->
+    <script id="compatibility-check-code" type="text/plain">
+// IITC Compatibility Check and Configuration
+// This script helps IITC coexist with other userscript managers
+
+(function() {
+    'use strict';
+    
+    // Detect other userscript managers
+    var detectedManagers = [];
+    
+    if (typeof GM_info !== 'undefined' && GM_info.scriptHandler) {
+        detectedManagers.push(GM_info.scriptHandler);
+    }
+    
+    if (typeof GM !== 'undefined') {
+        detectedManagers.push('GM API');
+    }
+    
+    if (typeof unsafeWindow !== 'undefined') {
+        detectedManagers.push('Userscript Manager');
+    }
+    
+    // Check for Tampermonkey
+    if (window.external && window.external.Tampermonkey) {
+        detectedManagers.push('Tampermonkey');
+    }
+    
+    // Check for Violentmonkey
+    if (window.VM) {
+        detectedManagers.push('Violentmonkey');
+    }
+    
+    // Check for Greasemonkey
+    if (window.GM_info && window.GM_info.scriptHandler === 'Greasemonkey') {
+        detectedManagers.push('Greasemonkey');
+    }
+    
+    // Set compatibility mode if other managers detected
+    if (detectedManagers.length > 0) {
+        console.log('IITC: Detected userscript managers:', detectedManagers.join(', '));
+        console.log('IITC: Enabling compatibility mode');
+        window.iitcCompatibilityMode = true;
+        
+        // Create isolated namespace for IITC
+        if (typeof window.IITC === 'undefined') {
+            window.IITC = {
+                isolated: true,
+                detectedManagers: detectedManagers,
+                bootPlugins: []
+            };
+        }
+        
+        // Prevent IITC from overriding global plugin system
+        window.iitcPreventGlobalOverride = true;
+    } else {
+        console.log('IITC: No conflicting userscript managers detected');
+        window.iitcCompatibilityMode = false;
+    }
+    
+    // Add compatibility settings to localStorage
+    try {
+        localStorage.setItem('iitc-compatibility-mode', window.iitcCompatibilityMode.toString());
+        localStorage.setItem('iitc-detected-managers', JSON.stringify(detectedManagers));
+    } catch(e) {
+        console.warn('IITC: Could not save compatibility settings to localStorage');
+    }
+    
+})();
+    </script>
+
+    <script>
+        // 运行兼容性检查
+        eval(document.getElementById('compatibility-check-code').textContent);
+        
+        // 更新显示
+        setTimeout(function() {
+            detectEnvironment();
+            checkCompatibility();
+        }, 100);
+    </script>
+</body>
+</html>

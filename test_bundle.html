@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IITC Bundle Test</title>
+    <meta charset="utf-8">
+</head>
+<body>
+    <h1>IITC Bundle 测试页面</h1>
+    <div id="test-results"></div>
+    
+    <script>
+        // 模拟 Ingress Intel 环境
+        Object.defineProperty(window, 'location', {
+            value: {
+                href: 'https://intel.ingress.com/intel',
+                hostname: 'intel.ingress.com'
+            },
+            writable: false
+        });
+        
+        // 模拟玩家数据
+        window.PLAYER = {
+            nickname: 'TestPlayer',
+            team: 'RESISTANCE'
+        };
+        
+        // 模拟 GM_info
+        window.GM_info = {
+            script: {
+                name: 'IITC Bundle Test',
+                version: '1.0.0'
+            }
+        };
+        
+        // 模拟必要的DOM元素
+        document.documentElement.setAttribute('itemscope', null);
+        setTimeout(() => {
+            document.documentElement.removeAttribute('itemscope');
+        }, 100);
+        
+        // 测试结果容器
+        const results = document.getElementById('test-results');
+        
+        function addResult(message, success = true) {
+            const div = document.createElement('div');
+            div.style.color = success ? 'green' : 'red';
+            div.textContent = message;
+            results.appendChild(div);
+        }
+        
+        // 监听插件加载
+        let pluginCount = 0;
+        const originalPush = Array.prototype.push;
+        
+        // 重写 bootPlugins.push 来监听插件注册
+        function monitorBootPlugins() {
+            if (window.bootPlugins) {
+                const originalPush = window.bootPlugins.push;
+                window.bootPlugins.push = function(...args) {
+                    pluginCount += args.length;
+                    addResult(`插件注册: ${args[0].info ? args[0].info.pluginId || 'unknown' : 'unknown'}`);
+                    return originalPush.apply(this, args);
+                };
+            }
+            
+            if (window.IITC && window.IITC.bootPlugins) {
+                const originalPush = window.IITC.bootPlugins.push;
+                window.IITC.bootPlugins.push = function(...args) {
+                    pluginCount += args.length;
+                    addResult(`IITC插件注册: ${args[0].info ? args[0].info.pluginId || 'unknown' : 'unknown'}`);
+                    return originalPush.apply(this, args);
+                };
+            }
+        }
+        
+        // 开始监听
+        monitorBootPlugins();
+        
+        // 定期检查插件注册情况
+        setTimeout(() => {
+            addResult(`总共注册了 ${pluginCount} 个插件`);
+            
+            if (window.bootPlugins) {
+                addResult(`bootPlugins 数组长度: ${window.bootPlugins.length}`);
+                window.bootPlugins.forEach((plugin, index) => {
+                    const pluginId = plugin.info ? plugin.info.pluginId : 'unknown';
+                    addResult(`  [${index}] ${pluginId}`);
+                });
+            }
+            
+            if (window.IITC && window.IITC.bootPlugins) {
+                addResult(`IITC.bootPlugins 数组长度: ${window.IITC.bootPlugins.length}`);
+                window.IITC.bootPlugins.forEach((plugin, index) => {
+                    const pluginId = plugin.info ? plugin.info.pluginId : 'unknown';
+                    addResult(`  [${index}] ${pluginId}`);
+                });
+            }
+            
+            // 检查特定插件
+            const expectedPlugins = ['bookmarks', 'draw-tools', 'layer-count', 'portal-level-numbers', 'portal-names'];
+            expectedPlugins.forEach(pluginId => {
+                const foundInBoot = window.bootPlugins && window.bootPlugins.some(p => 
+                    p.info && p.info.pluginId === pluginId
+                );
+                const foundInIITC = window.IITC && window.IITC.bootPlugins && window.IITC.bootPlugins.some(p => 
+                    p.info && p.info.pluginId === pluginId
+                );
+                addResult(`插件 ${pluginId}: bootPlugins=${foundInBoot ? '✓' : '✗'} IITC.bootPlugins=${foundInIITC ? '✓' : '✗'}`, foundInBoot || foundInIITC);
+            });
+            
+            // 检查插件命名空间
+            if (window.plugin) {
+                const pluginKeys = Object.keys(window.plugin);
+                addResult(`window.plugin 包含: ${pluginKeys.join(', ')}`);
+            }
+            
+            if (window.IITC && window.IITC.plugin) {
+                const pluginKeys = Object.keys(window.IITC.plugin);
+                addResult(`window.IITC.plugin 包含: ${pluginKeys.join(', ')}`);
+            }
+        }, 3000);
+    </script>
+    
+    <!-- 加载 bundle 文件 -->
+    <script src="build/bundles/iitc-essential-bundle.user.js"></script>
+</body>
+</html>

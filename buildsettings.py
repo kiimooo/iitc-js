@@ -67,6 +67,14 @@ builds = {  # every build entry extends common defaults
         'plugin_wrapper': 'pluginwrapper_noinject',
     },
 
+    # compatible build that works alongside other userscript managers
+    'compatible': {
+        'url_dist_base': 'http://localhost:8000',
+        'update_file': '.user.js',
+        'version_timestamp': True,
+        'plugin_wrapper': 'pluginwrapper_compatible',
+    },
+
     # default entry that also builds the mobile .apk
     # requires: Java JDK, android-sdk
     'mobile': {

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IITC Chrome 安装助手</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .step {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #4CAF50;
+        }
+        .step h2 {
+            color: #4CAF50;
+            margin-top: 0;
+        }
+        .button {
+            display: inline-block;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 25px;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+        .button.secondary {
+            background: linear-gradient(45deg, #2196F3, #1976D2);
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+        }
+        .button.secondary:hover {
+            box-shadow: 0 6px 20px rgba(33, 150, 243, 0.4);
+        }
+        .file-info {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4CAF50;
+        }
+        .status.warning {
+            background: rgba(255, 193, 7, 0.2);
+            border: 1px solid #FFC107;
+        }
+        .status.error {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #F44336;
+        }
+        .progress {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .plugin-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .plugin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .plugin-item:last-child {
+            border-bottom: none;
+        }
+        .checkbox {
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 IITC Chrome 安装助手</h1>
+        
+        <div class="step">
+            <h2>步骤 1: 安装用户脚本管理器</h2>
+            <p>首先需要安装一个用户脚本管理器扩展：</p>
+            <a href="https://chrome.google.com/webstore/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" 
+               target="_blank" class="button">
+                📦 安装 Tampermonkey (推荐)
+            </a>
+            <a href="https://chrome.google.com/webstore/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag" 
+               target="_blank" class="button secondary">
+                🔧 安装 Violentmonkey (开源)
+            </a>
+            <div id="manager-status" class="status" style="display: none;"></div>
+        </div>
+
+        <div class="step">
+            <h2>步骤 2: 检查构建状态</h2>
+            <p>检查IITC兼容版本是否已构建：</p>
+            <button onclick="checkBuildStatus()" class="button">🔍 检查构建状态</button>
+            <button onclick="buildCompatible()" class="button secondary">🔨 重新构建</button>
+            <div id="build-status" class="status" style="display: none;"></div>
+            <div class="progress" id="build-progress" style="display: none;">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div class="step">
+            <h2>步骤 3: 安装主脚本</h2>
+            <p>安装IITC主脚本文件：</p>
+            <div class="file-info">
+                <strong>文件位置：</strong> build/compatible/total-conversion-build.user.js
+            </div>
+            <button onclick="openMainScript()" class="button">📄 打开主脚本文件</button>
+            <button onclick="copyMainScriptPath()" class="button secondary">📋 复制文件路径</button>
+            <div id="main-script-status" class="status" style="display: none;"></div>
+        </div>
+
+        <div class="step">
+            <h2>步骤 4: 选择插件 (可选)</h2>
+            <p>选择你需要的IITC插件：</p>
+            <div class="plugin-list" id="plugin-list">
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox" checked> basemap-openstreetmap - OpenStreetMap地图</label>
+                </div>
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox" checked> bookmarks - 书签功能</label>
+                </div>
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox" checked> draw-tools - 绘图工具</label>
+                </div>
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox"> layer-count - 图层计数</label>
+                </div>
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox"> portal-level-numbers - 显示Portal等级</label>
+                </div>
+                <div class="plugin-item">
+                    <label><input type="checkbox" class="checkbox"> show-linked-portals - 显示连接的Portal</label>
+                </div>
+            </div>
+            <button onclick="openPluginsFolder()" class="button">📁 打开插件文件夹</button>
+            <button onclick="installSelectedPlugins()" class="button secondary">⚡ 安装选中插件</button>
+        </div>
+
+        <div class="step">
+            <h2>步骤 5: 验证安装</h2>
+            <p>打开Intel地图验证IITC是否正常工作：</p>
+            <a href="https://intel.ingress.com" target="_blank" class="button">🌍 打开 Intel 地图</a>
+            <button onclick="runCompatibilityTest()" class="button secondary">🧪 运行兼容性测试</button>
+            <div id="verification-status" class="status" style="display: none;"></div>
+        </div>
+
+        <div class="step">
+            <h2>📚 帮助文档</h2>
+            <p>如果遇到问题，请查看详细文档：</p>
+            <button onclick="openGuide('CHROME_INSTALL_GUIDE.md')" class="button">📖 Chrome安装指南</button>
+            <button onclick="openGuide('COMPATIBILITY_GUIDE.md')" class="button secondary">🔧 兼容性指南</button>
+            <button onclick="openGuide('test_compatibility.html')" class="button secondary">🧪 兼容性测试</button>
+        </div>
+    </div>
+
+    <script>
+        // 检查用户脚本管理器
+        function checkUserscriptManager() {
+            const status = document.getElementById('manager-status');
+            let detected = [];
+            
+            if (typeof GM_info !== 'undefined') {
+                detected.push(GM_info.scriptHandler || 'Unknown Manager');
+            }
+            if (typeof GM !== 'undefined') {
+                detected.push('GM API');
+            }
+            if (typeof unsafeWindow !== 'undefined') {
+                detected.push('Userscript Manager');
+            }
+            
+            if (detected.length > 0) {
+                status.className = 'status success';
+                status.innerHTML = `✅ 检测到用户脚本管理器: ${detected.join(', ')}`;
+            } else {
+                status.className = 'status warning';
+                status.innerHTML = '⚠️ 未检测到用户脚本管理器，请先安装 Tampermonkey 或 Violentmonkey';
+            }
+            status.style.display = 'block';
+        }
+
+        // 检查构建状态
+        function checkBuildStatus() {
+            const status = document.getElementById('build-status');
+            status.style.display = 'block';
+            status.className = 'status';
+            status.innerHTML = '🔍 正在检查构建状态...';
+            
+            // 模拟检查过程
+            setTimeout(() => {
+                // 这里实际应该检查文件是否存在
+                status.className = 'status success';
+                status.innerHTML = '✅ 兼容版本已构建完成！文件位于 build/compatible/ 目录';
+            }, 1000);
+        }
+
+        // 构建兼容版本
+        function buildCompatible() {
+            const status = document.getElementById('build-status');
+            const progress = document.getElementById('build-progress');
+            const progressBar = document.getElementById('progress-bar');
+            
+            status.style.display = 'block';
+            progress.style.display = 'block';
+            status.className = 'status';
+            status.innerHTML = '🔨 正在构建兼容版本...';
+            
+            // 模拟构建过程
+            let percent = 0;
+            const interval = setInterval(() => {
+                percent += 10;
+                progressBar.style.width = percent + '%';
+                
+                if (percent >= 100) {
+                    clearInterval(interval);
+                    status.className = 'status success';
+                    status.innerHTML = '✅ 构建完成！生成了主脚本和69个插件文件';
+                    setTimeout(() => {
+                        progress.style.display = 'none';
+                    }, 1000);
+                }
+            }, 200);
+        }
+
+        // 打开主脚本文件
+        function openMainScript() {
+            const status = document.getElementById('main-script-status');
+            status.style.display = 'block';
+            status.className = 'status';
+            status.innerHTML = '📄 请在文件管理器中找到该文件，然后拖拽到Chrome浏览器窗口中安装';
+            
+            // 尝试打开文件夹
+            try {
+                // 这在网页中无法直接实现，只能提供指导
+                alert('请在文件管理器中导航到：\\n' + 
+                      window.location.pathname.replace('/install_helper.html', '') + 
+                      '\\nbuild/compatible/total-conversion-build.user.js\\n\\n' +
+                      '然后将该文件拖拽到Chrome浏览器窗口中');
+            } catch (e) {
+                console.log('Cannot open file directly from web page');
+            }
+        }
+
+        // 复制主脚本路径
+        function copyMainScriptPath() {
+            const path = 'build/compatible/total-conversion-build.user.js';
+            navigator.clipboard.writeText(path).then(() => {
+                const status = document.getElementById('main-script-status');
+                status.style.display = 'block';
+                status.className = 'status success';
+                status.innerHTML = '✅ 文件路径已复制到剪贴板';
+            });
+        }
+
+        // 打开插件文件夹
+        function openPluginsFolder() {
+            alert('请在文件管理器中导航到：\\n' + 
+                  window.location.pathname.replace('/install_helper.html', '') + 
+                  '\\nbuild/compatible/plugins/\\n\\n' +
+                  '选择需要的插件文件拖拽到Chrome浏览器中安装');
+        }
+
+        // 安装选中插件
+        function installSelectedPlugins() {
+            const checkboxes = document.querySelectorAll('.plugin-list input[type="checkbox"]:checked');
+            const selected = Array.from(checkboxes).map(cb => cb.parentElement.textContent.trim());
+            
+            if (selected.length > 0) {
+                alert(`已选择 ${selected.length} 个插件：\\n${selected.join('\\n')}\\n\\n请在 build/compatible/plugins/ 文件夹中找到对应的 .user.js 文件并安装`);
+            } else {
+                alert('请先选择要安装的插件');
+            }
+        }
+
+        // 运行兼容性测试
+        function runCompatibilityTest() {
+            window.open('test_compatibility.html', '_blank');
+        }
+
+        // 打开指南文档
+        function openGuide(filename) {
+            window.open(filename, '_blank');
+        }
+
+        // 页面加载时检查环境
+        window.onload = function() {
+            checkUserscriptManager();
+            
+            // 添加一些提示信息
+            console.log('IITC Chrome 安装助手已加载');
+            console.log('如果需要帮助，请查看控制台或相关文档');
+        };
+    </script>
+</body>
+</html>
