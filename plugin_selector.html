@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IITC 插件选择器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e9ecef;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .filter-btn:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+        
+        .filter-btn.active {
+            background: #4facfe;
+            color: white;
+            border-color: #4facfe;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .category {
+            margin-bottom: 30px;
+        }
+        
+        .category-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .category-header:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .category-icon {
+            font-size: 1.5em;
+            margin-right: 15px;
+        }
+        
+        .category-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            flex: 1;
+        }
+        
+        .category-count {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+        
+        .plugins-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .plugin-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .plugin-card:hover {
+            border-color: #4facfe;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .plugin-card.selected {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+        
+        .plugin-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #28a745;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        
+        .plugin-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .plugin-id {
+            font-size: 0.9em;
+            color: #6c757d;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+        }
+        
+        .plugin-description {
+            font-size: 0.95em;
+            color: #495057;
+            line-height: 1.4;
+        }
+        
+        .selection-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 3px solid #4facfe;
+            padding: 20px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .selection-panel.show {
+            transform: translateY(0);
+        }
+        
+        .selection-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .selection-info {
+            flex: 1;
+        }
+        
+        .selection-count {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .selection-list {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        .selection-actions {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 IITC 插件选择器</h1>
+            <p>选择您需要的插件来创建自定义包</p>
+        </div>
+        
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索插件名称、ID或描述...">
+                <span class="search-icon">🔍</span>
+            </div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-category="all">全部</button>
+                <button class="filter-btn" data-category="Map Tiles">地图图层</button>
+                <button class="filter-btn" data-category="Controls">控件</button>
+                <button class="filter-btn" data-category="Draw">绘图</button>
+                <button class="filter-btn" data-category="Highlighter">高亮</button>
+                <button class="filter-btn" data-category="Info">信息</button>
+                <button class="filter-btn" data-category="Layer">图层</button>
+                <button class="filter-btn" data-category="Portal Info">Portal信息</button>
+                <button class="filter-btn" data-category="Tweaks">调整</button>
+                <button class="filter-btn" data-category="Misc">其他</button>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalPlugins">0</div>
+                    <div class="stat-label">总插件数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="selectedPlugins">0</div>
+                    <div class="stat-label">已选择</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="visiblePlugins">0</div>
+                    <div class="stat-label">当前显示</div>
+                </div>
+            </div>
+            
+            <div id="pluginsContainer"></div>
+        </div>
+    </div>
+    
+    <div class="selection-panel" id="selectionPanel">
+        <div class="selection-content">
+            <div class="selection-info">
+                <div class="selection-count">已选择 <span id="selectionCount">0</span> 个插件</div>
+                <div class="selection-list" id="selectionList">请选择插件</div>
+            </div>
+            <div class="selection-actions">
+                <button class="btn btn-danger" onclick="clearSelection()">清空选择</button>
+                <button class="btn btn-secondary" onclick="copySelection()">复制插件ID</button>
+                <button class="btn btn-primary" onclick="createBundle()">创建插件包</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allPlugins = [];
+        let selectedPlugins = new Set();
+        let currentFilter = 'all';
+        
+        // 加载插件数据
+        async function loadPlugins() {
+            console.log('开始加载插件数据...');
+            
+            try {
+                // 直接加载本地JavaScript文件
+                const script = document.createElement('script');
+                script.src = 'plugin_list.js';
+                script.onload = function() {
+                    console.log('plugin_list.js 加载成功');
+                    if (typeof AVAILABLE_PLUGINS !== 'undefined') {
+                        allPlugins = AVAILABLE_PLUGINS;
+                        console.log(`成功加载 ${allPlugins.length} 个插件`);
+                    } else {
+                        console.log('AVAILABLE_PLUGINS 未定义，使用默认数据');
+                        allPlugins = getDefaultPlugins();
+                    }
+                    renderPlugins();
+                    updateStats();
+                };
+                script.onerror = function() {
+                    console.log('plugin_list.js 加载失败，使用默认数据');
+                    allPlugins = getDefaultPlugins();
+                    renderPlugins();
+                    updateStats();
+                };
+                document.head.appendChild(script);
+            } catch (error) {
+                console.log('加载插件数据时出错:', error);
+                allPlugins = getDefaultPlugins();
+                renderPlugins();
+                updateStats();
+            }
+        }
+        
+        // 默认插件数据
+        function getDefaultPlugins() {
+            return [
+                {id: 'basemap-openstreetmap', name: 'OpenStreetMap地图', category: 'Map Tiles', description: '添加OpenStreetMap地图图层'},
+                {id: 'basemap-google-gray', name: '灰色Google地图', category: 'Map Tiles', description: '添加简化的灰色Google地图图层'},
+                {id: 'basemap-bing', name: 'Bing地图', category: 'Map Tiles', description: '添加Bing地图图层'},
+                {id: 'bookmarks', name: '书签', category: 'Controls', description: '保存您喜欢的地图和Portal位置'},
+                {id: 'minimap', name: '小地图', category: 'Controls', description: '在地图角落显示小地图'},
+                {id: 'zoom-slider', name: '缩放滑块', category: 'Controls', description: '在地图上显示缩放滑块'},
+                {id: 'draw-tools', name: '绘图工具', category: 'Draw', description: '在地图上绘制图形进行规划'},
+                {id: 'cross-links', name: '交叉链接', category: 'Draw', description: '显示可能的交叉链接'},
+                {id: 'highlight-portals-my-level', name: '按等级高亮', category: 'Highlighter', description: '按Portal等级进行高亮显示'},
+                {id: 'highlight-weakness', name: '弱点高亮', category: 'Highlighter', description: '高亮显示Portal的弱点'},
+                {id: 'portal-level-numbers', name: 'Portal等级数字', category: 'Layer', description: '在地图上显示Portal等级数字'},
+                {id: 'portal-names', name: 'Portal名称', category: 'Layer', description: '在地图上显示Portal名称'},
+                {id: 'keys', name: '钥匙管理', category: 'Misc', description: '手动输入每个Portal的钥匙数量'},
+                {id: 'sync', name: '同步', category: 'Misc', description: '在多个浏览器或设备间同步数据'}
+            ];
+        }
+        
+        // 渲染插件列表
+        function renderPlugins() {
+            const container = document.getElementById('pluginsContainer');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // 过滤插件
+            let filteredPlugins = allPlugins.filter(plugin => {
+                const matchesSearch = !searchTerm || 
+                    plugin.name.toLowerCase().includes(searchTerm) ||
+                    plugin.id.toLowerCase().includes(searchTerm) ||
+                    plugin.description.toLowerCase().includes(searchTerm);
+                
+                const matchesCategory = currentFilter === 'all' || plugin.category === currentFilter;
+                
+                return matchesSearch && matchesCategory;
+            });
+            
+            // 按分类分组
+            const categories = {};
+            filteredPlugins.forEach(plugin => {
+                if (!categories[plugin.category]) {
+                    categories[plugin.category] = [];
+                }
+                categories[plugin.category].push(plugin);
+            });
+            
+            // 生成HTML
+            let html = '';
+            Object.keys(categories).sort().forEach(category => {
+                const plugins = categories[category];
+                const categoryIcons = {
+                    'Map Tiles': '🗺️',
+                    'Controls': '🎮',
+                    'Draw': '🎨',
+                    'Highlighter': '🌟',
+                    'Info': '📊',
+                    'Layer': '🗂️',
+                    'Portal Info': '🏛️',
+                    'Tweaks': '⚙️',
+                    'Cache': '💾',
+                    'Debug': '🐛',
+                    'Misc': '🔧'
+                };
+                
+                html += `
+                    <div class="category">
+                        <div class="category-header">
+                            <span class="category-icon">${categoryIcons[category] || '📁'}</span>
+                            <span class="category-title">${category}</span>
+                            <span class="category-count">${plugins.length}个插件</span>
+                        </div>
+                        <div class="plugins-grid">
+                `;
+                
+                plugins.forEach(plugin => {
+                    const isSelected = selectedPlugins.has(plugin.id);
+                    html += `
+                        <div class="plugin-card ${isSelected ? 'selected' : ''}" 
+                             onclick="togglePlugin('${plugin.id}')">
+                            <div class="plugin-name">${plugin.name}</div>
+                            <div class="plugin-id">${plugin.id}</div>
+                            <div class="plugin-description">${plugin.description}</div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            updateStats();
+        }
+        
+        // 切换插件选择状态
+        function togglePlugin(pluginId) {
+            if (selectedPlugins.has(pluginId)) {
+                selectedPlugins.delete(pluginId);
+            } else {
+                selectedPlugins.add(pluginId);
+            }
+            
+            renderPlugins();
+            updateSelectionPanel();
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('totalPlugins').textContent = allPlugins.length;
+            document.getElementById('selectedPlugins').textContent = selectedPlugins.size;
+            
+            const visibleCards = document.querySelectorAll('.plugin-card').length;
+            document.getElementById('visiblePlugins').textContent = visibleCards;
+        }
+        
+        // 更新选择面板
+        function updateSelectionPanel() {
+            const panel = document.getElementById('selectionPanel');
+            const count = document.getElementById('selectionCount');
+            const list = document.getElementById('selectionList');
+            
+            count.textContent = selectedPlugins.size;
+            
+            if (selectedPlugins.size > 0) {
+                panel.classList.add('show');
+                const selectedNames = Array.from(selectedPlugins).map(id => {
+                    const plugin = allPlugins.find(p => p.id === id);
+                    return plugin ? plugin.name : id;
+                }).slice(0, 5);
+                
+                let listText = selectedNames.join(', ');
+                if (selectedPlugins.size > 5) {
+                    listText += ` 等${selectedPlugins.size}个插件`;
+                }
+                list.textContent = listText;
+            } else {
+                panel.classList.remove('show');
+                list.textContent = '请选择插件';
+            }
+        }
+        
+        // 清空选择
+        function clearSelection() {
+            selectedPlugins.clear();
+            renderPlugins();
+            updateSelectionPanel();
+        }
+        
+        // 复制选择的插件ID
+        function copySelection() {
+            if (selectedPlugins.size === 0) {
+                alert('请先选择插件');
+                return;
+            }
+            
+            const pluginIds = Array.from(selectedPlugins).join(' ');
+            navigator.clipboard.writeText(pluginIds).then(() => {
+                alert(`已复制 ${selectedPlugins.size} 个插件ID到剪贴板:\n${pluginIds}`);
+            }).catch(() => {
+                // 备用方法
+                const textarea = document.createElement('textarea');
+                textarea.value = pluginIds;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert(`已复制 ${selectedPlugins.size} 个插件ID到剪贴板:\n${pluginIds}`);
+            });
+        }
+        
+        // 创建插件包
+        function createBundle() {
+            if (selectedPlugins.size === 0) {
+                alert('请先选择插件');
+                return;
+            }
+            
+            const pluginIds = Array.from(selectedPlugins).join(' ');
+            const bundleName = prompt('请输入插件包名称:', 'custom');
+            
+            if (bundleName) {
+                const command = `python quick_bundle.py --plugins ${pluginIds} --name ${bundleName}`;
+                showCommandDialog(command, pluginIds);
+            }
+        }
+        
+        // 显示命令对话框
+        function showCommandDialog(command, pluginIds) {
+            // 创建模态对话框
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 10000;
+            `;
+            
+            const dialog = document.createElement('div');
+            dialog.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 15px;
+                max-width: 600px;
+                width: 90%;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            `;
+            
+            dialog.innerHTML = `
+                <h3 style="margin-top: 0; color: #2c3e50;">🚀 创建插件包命令</h3>
+                <p style="color: #666; margin-bottom: 20px;">请在命令行中运行以下命令：</p>
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e9ecef;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #495057;">完整命令：</label>
+                    <textarea id="commandText" readonly style="
+                        width: 100%;
+                        height: 60px;
+                        border: 1px solid #ced4da;
+                        border-radius: 4px;
+                        padding: 8px;
+                        font-family: 'Courier New', monospace;
+                        font-size: 14px;
+                        resize: none;
+                        background: white;
+                    ">${command}</textarea>
+                </div>
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e9ecef;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #495057;">插件ID列表：</label>
+                    <textarea id="pluginIdsText" readonly style="
+                        width: 100%;
+                        height: 80px;
+                        border: 1px solid #ced4da;
+                        border-radius: 4px;
+                        padding: 8px;
+                        font-family: 'Courier New', monospace;
+                        font-size: 14px;
+                        resize: none;
+                        background: white;
+                    ">${pluginIds}</textarea>
+                </div>
+                
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button onclick="copyToClipboard('commandText')" style="
+                        padding: 10px 20px;
+                        background: #007bff;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 14px;
+                    ">复制命令</button>
+                    <button onclick="copyToClipboard('pluginIdsText')" style="
+                        padding: 10px 20px;
+                        background: #28a745;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 14px;
+                    ">复制插件ID</button>
+                    <button onclick="closeCommandDialog()" style="
+                        padding: 10px 20px;
+                        background: #6c757d;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 14px;
+                    ">关闭</button>
+                </div>
+            `;
+            
+            modal.appendChild(dialog);
+            document.body.appendChild(modal);
+            
+            // 点击背景关闭
+            modal.onclick = function(e) {
+                if (e.target === modal) {
+                    closeCommandDialog();
+                }
+            };
+            
+            // 自动选中第一个文本框
+            setTimeout(() => {
+                document.getElementById('commandText').select();
+            }, 100);
+        }
+        
+        // 复制到剪贴板
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            element.select();
+            element.setSelectionRange(0, 99999); // 移动端兼容
+            
+            try {
+                document.execCommand('copy');
+                // 显示复制成功提示
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = '已复制!';
+                button.style.background = '#28a745';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = elementId === 'commandText' ? '#007bff' : '#28a745';
+                }, 2000);
+            } catch (err) {
+                alert('复制失败，请手动选择文本复制');
+            }
+        }
+        
+        // 关闭命令对话框
+        function closeCommandDialog() {
+            const modal = document.querySelector('div[style*="position: fixed"]');
+            if (modal) {
+                document.body.removeChild(modal);
+            }
+        }
+        
+        // 事件监听器
+        document.getElementById('searchInput').addEventListener('input', renderPlugins);
+        
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.category;
+                renderPlugins();
+            });
+        });
+        
+        // 初始化
+        loadPlugins();
+    </script>
+</body>
+</html>
